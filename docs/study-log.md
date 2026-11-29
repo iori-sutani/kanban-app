@@ -1,5 +1,33 @@
 # 学習ログ
 
+## 2026-11-24 domain 層（Task と TaskStatus）を作った
+- 作ったもの: `src/domain/taskStatus.ts`（`TaskStatus` = `"todo" | "in_progress" | "done"` と `TASK_STATUSES`）、`src/domain/task.ts`（`Task` エンティティ。`static create`、getter、`changeStatus`、`rename`）
+- 自分の最初の説明: 未着手・進行中・完了の 3 つの状態を `category` として持たせたい。プロパティは id / title / category / createdAt / updatedAt
+- 指摘されて直したこと / 学んだこと:
+  - 進み具合は category（分類）ではなく status。英語は todo / in_progress / done が定番
+  - TypeScript では enum より、`as const` の配列から union 型を作る書き方がおすすめ
+  - id と createdAt は変わらないので `readonly`。値の変更はメソッド経由にする
+  - `static` はクラス（設計図）に付くメソッドで、インスタンス（実物）がなくても呼べる。`Task.create` は新規作成用のファクトリーメソッド（status は todo、日時は今）で、保存済みのタスクを戻すときは `new Task(...)` を使う
+  - タイトル必須のチェックを entity に入れるのは DDD 寄り（リッチなドメインモデル）。連載で前後を比較できるよう、クリーンアーキテクチャ編では entity から外してユースケースに置く
+  - `nodenext` + `verbatimModuleSyntax` では、型だけの import は `import type`、相対 import の拡張子は `.js`
+  - description は一旦なしにした
+- 残った疑問: なし
+
+## 2026-11-27 application 層（ユースケースと DTO）を作った
+- 作ったもの: 4 つのユースケース（追加 / 移動 / 名前変更 / 一覧取得）の `XxxUseCaseInterface` と実装 `XxxUseCase`、Request DTO 3 つと `TaskResponseDto`（詰め替え関数 `toTaskResponseDto`）、`src/domain/taskRepositoryInterface.ts`（`findAll` / `findById` / `save`）
+- 自分の最初の説明: 必要なのは追加・移動・名前変更の 3 つ。API を先に作るので取得は要らない。その後、findById も入れて 5 つと考えた
+- 指摘されて直したこと / 学んだこと:
+  - 一覧取得は画面ではなく API 側に必要（画面は `GET /tasks` を呼ぶ）。curl での動作確認にも要る
+  - findById はユースケースではなくリポジトリのメソッド。「1 件だけ取得する API」を公開するときに初めてユースケースになる
+  - 削除は後回しにした
+  - ユースケースの interface はクリーンアーキテクチャの Input Port、実装は Interactor にあたる
+  - 名前は interface に `Interface` を付け、実装には何も付けない。DTO は `XxxRequestDto` / `TaskResponseDto`
+  - ユースケースの入出力は DTO にして、domain の `Task` を外に漏らさない
+  - リポジトリの interface は domain に置き、ユースケースはそれをコンストラクタで受け取る
+  - タイトル必須のチェックはユースケースに書いた（DDD 編で entity に移す前の状態）
+  - 本来ユースケースは結果を Output Port（Presenter）に渡すが、今回は return で返す簡略形にした。Presenter は後回し
+- 残った疑問: エラーがすべてただの `Error` なので、コントローラーで 400 と 404 を区別できない（専用のエラークラスは後回し）
+
 ## 2026-11-30 Prisma の Task モデルを作った
 - 作ったもの: `prisma/schema.prisma` に `enum TaskStatus` と `model Task`（id / title / status / createdAt / updatedAt）。マイグレーション `add_task` で SQLite にテーブルを作成
 - 自分の最初の説明: スキーマは DB に保存するテーブルの定義で、domain の Task（アプリの中での Task の定義）とは別物。カラムは domain と同じ、status は enum でデフォルト todo、id はアプリが uuid で渡す、使ってよいのはリポジトリ
