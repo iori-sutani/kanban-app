@@ -11,3 +11,21 @@ generator client {
 datasource db {
   provider = "sqlite"
 }
+
+// 値は domain の TaskStatus（src/domain/taskStatus.ts）と揃える。
+// ただし別の型なので、domain からは import せず、変換は adapter 層で行う。
+enum TaskStatus {
+  todo
+  in_progress
+  done
+}
+
+// DB に保存するための形。初期値や日時はすべて domain が決めて渡すので、
+// @default や @updatedAt は付けない（ルールを DB と domain の 2 か所に書かないため）。
+model Task {
+  id        String     @id // uuid はアプリ（CreateTaskUseCase）が作る
+  title     String
+  status    TaskStatus
+  createdAt DateTime
+  updatedAt DateTime
+}
