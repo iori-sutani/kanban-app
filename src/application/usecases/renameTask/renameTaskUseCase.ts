@@ -6,11 +6,12 @@ import type { RenameTaskUseCaseInterface } from "./renameTaskUseCaseInterface.js
 export class RenameTaskUseCase implements RenameTaskUseCaseInterface {
   constructor(private readonly taskRepository: TaskRepositoryInterface) {}
 
-  async execute(request: RenameTaskRequestDto): Promise<TaskResponseDto> {
+  async execute(request: RenameTaskRequestDto): Promise<TaskResponseDto | null> {
     if (request.title.trim() === "") throw new Error("タイトルは必須です");
 
     const task = await this.taskRepository.findById(request.id);
-    if (!task) throw new Error("タスクが見つかりません");
+    // 見つからないことはエラーではなく null で伝える（404 にするかはコントローラーが決める）
+    if (!task) return null;
 
     task.rename(request.title);
     await this.taskRepository.save(task);

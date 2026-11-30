@@ -48,3 +48,15 @@
   - Prisma が生成する型も `Task` という名前なので、domain の `Task` とぶつかる。`TaskRow` という別名で読み込んだ
   - DI（外で new したものをコンストラクタでもらう）と依存性逆転（もらう型を内側の interface にする）は別物。`CreateTaskUseCase` は両方、`TaskRepository` は DI だけ
 - 残った疑問: なし
+
+## 2026-11-30 コントローラーを作った
+- 作ったもの: `src/adapter/controllers/` にユースケースごとのコントローラー 4 つ（`GetTasksController` / `CreateTaskController` / `MoveTaskController` / `RenameTaskController`）。エンドポイントは `GET /tasks`、`POST /tasks`、`PATCH /tasks/:id/status`、`PATCH /tasks/:id/title`。あわせて Move / Rename のユースケースを、見つからないとき `null` を返す形に変更
+- 自分の最初の説明: 処理を分岐させるもの。エラーハンドリングをして、正常なら 200 を返す。adapter/controllers にユースケースごとに分けて置く。コンストラクタで Express を受け取り、値は URL のパスから取り出す。クライアントのせいなら 400、サーバーのせいなら 500 台
+- 指摘されて直したこと / 学んだこと:
+  - 振り分けはルーティングの仕事。コントローラーの本質は変換係（HTTP リクエスト → RequestDto → ユースケース → ResponseDto → HTTP レスポンス）。リポジトリ（Prisma の行 ↔ Task）と同じく変換係なので adapter にある
+  - コンストラクタで受け取るのは Express ではなくユースケース（interface の型で）。`Request` / `Response` はリクエストごとに変わるので `handle` の引数で受け取る
+  - id は URL のパス、変える内容は body。作成成功は 201
+  - body は外から何でも送れて、TypeScript の型は実行時には守ってくれない。形のチェック（400）はコントローラーの仕事
+  - 「id が存在しない」は body を見ても分からず、DB を見たユースケースしか知らない。ユースケースは `null` を返し、404 にするかはコントローラーが決める（null そのものが意味を持つので、新しい DTO は要らない）
+  - 空タイトルのチェックはコントローラーにも書いた。ルールが 2 か所にある状態で、DDD 編で直すネタ
+- 残った疑問: なし
